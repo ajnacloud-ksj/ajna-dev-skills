@@ -75,7 +75,6 @@ Rules:
   start.
 - A failed run must raise. A run that returns normally counts as a success.
 - Write each job so that a second run does no harm (filters by time, stable ids).
-- The names `ajna-db-setup-seed-...` and `_ajna_db_setup_seed` are reserved for the SDK.
 
 ## The seed: default rows for each organisation
 

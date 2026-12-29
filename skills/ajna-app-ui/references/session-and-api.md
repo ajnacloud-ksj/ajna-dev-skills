@@ -27,7 +27,6 @@ import { configureAppSession } from "@ajnacloud/ui/session"
 
 configureAppSession({
   apiUrl: import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE || "",
-  cockpitApiUrl: import.meta.env.VITE_COCKPIT_API_URL,
   portalOrgHost: import.meta.env.VITE_PORTAL_ORG_HOST,
   fallbackPortalHost: "portal.<your zone>",
 })

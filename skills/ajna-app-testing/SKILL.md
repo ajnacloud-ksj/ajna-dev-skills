@@ -24,7 +24,8 @@ computer before you push.
   (`ajna-lambda-base:py312-X.Y.Z`). CI reads the version from that line.
 - The SDK is not on public PyPI. Never `pip install ajna-cloud` from pypi.org: a package with
   that name there is not the SDK. Run the tests where the SDK is installed (the app's backend
-  container). The ibex skill (`ibex skills`) gives the command for your computer.
+  container). Run `ibex --help` and `ibex more` for the commands on your computer. A later
+  ibex release adds `ibex skills`, which installs the ibex skill.
 - CI runs `ci/test.sh`. It does these checks in this order:
   1. the capability menu: `python -m ajna_cloud.capability_gen src --table-prefix app_
      --schemas src/schemas --out capabilities.generated.json --check`;
@@ -53,8 +54,8 @@ signed-in person: the role name and the capability list.
 ```python
 from ajna_cloud.testing import person_db
 
-db = person_db("acme", "picker", ["scope.read", "app.picking.write"])
-resp = create_pick(event, {"db": db})
+db = person_db("acme", "order_editor", ["scope.read", "app.orders.write"])
+resp = create_order(event, {"db": db})
 ```
 
 `person_db(..., base=FakeIbexDB())` sends the data calls to the fake. `auth_time` is the sign-in

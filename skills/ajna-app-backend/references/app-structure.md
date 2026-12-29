@@ -163,5 +163,6 @@ A service user `level` is `job`, `event` or `public`.
 ## Dependencies
 
 - `requirements.txt` holds only the app's own packages. The base image has the SDK and its
-  common stack (FastAPI, PyJWT, boto3, requests, jinja2). Do not list them again.
+  common stack (FastAPI, PyJWT, requests, jinja2). Do not list them again.
+- Never call cloud storage or a cloud SDK directly. Use the storage routes of the SDK.
 - `requirements-dev.txt` holds the test tools (pytest and others).

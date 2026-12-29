@@ -53,7 +53,14 @@ PRIVATE_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
     ("internal name", re.compile("|".join([
         _p("tri", "viz"), _p("code", "artifact"), _p("code", "build"), _p("pul", "umi"),
         _p("first", "-org"), _p("can", "ary"), _p("ajna", r"\.", "cloud"),
-        _p("samagra", r"\."), _p("varah", r"\."),
+        _p("samagra", r"\."), _p("varah", r"\."), _p("cock", "pit"),
+        _p("developers", r"\."),
+    ]), re.IGNORECASE)),
+    ("storage detail", re.compile("|".join([
+        _p("amazon", "aws"), _p(r"\bs", "3", r"\."), _p("buck", "et"), _p("bo", "to3"),
+    ]), re.IGNORECASE)),
+    ("customer name", re.compile("|".join([
+        _p("pal", "oma"), _p("tak", "sha"), _p("hyd", "riya"), _p("plant", ".?", "manager"),
     ]), re.IGNORECASE)),
 ]
 
@@ -126,6 +133,17 @@ class ScannerSelfTest(unittest.TestCase):
             _p("gh", "p_") + "a" * 30,
             "go to " + _p("tri", "viz") + ".example",
             "a person" + "@" + "company.io",
+            "the " + _p("cock", "pit") + " screen",
+            "files in a " + _p("buck", "et"),
+            "https://x." + _p("s", "3.") + "example",
+            "x." + _p("amazon", "aws") + ".com",
+            "import " + _p("bo", "to3"),
+            "customer " + _p("pal", "oma"),
+            _p("Plant", " ", "Manager") + " app",
+            _p("plant", "-", "manager") + "-backend",
+            "built by " + _p("Tak", "sha"),
+            _p("hyd", "riya") + " org",
+            "https://" + _p("developers", ".") + "example",
         ]
         for sample in samples:
             with self.subTest(sample=sample):

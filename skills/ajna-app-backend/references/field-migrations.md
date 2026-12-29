@@ -9,8 +9,8 @@ refuses a removed, renamed or retyped field that has no declared plan.
 
 Use the ibex CLI for these changes on your computer. `ibex diff` says what a change of the table
 files does to your test data and to the dev system. `ibex migrate rename|convert|retire` writes
-the migration file. See the ibex skill (`ibex skills`) for the commands and their current
-limits.
+the migration file. Run `ibex migrate --help` for the commands and their current limits (it
+is not listed in `ibex more`). A later ibex release adds `ibex skills` with the ibex skill.
 
 ## Add a field (always safe)
 
@@ -31,16 +31,16 @@ A migration is a file `src/schemas/migrations/<id>.json`. The `<id>` is 3 to 60 
 `a-z`, `0-9` and `-`.
 
 ```json
-{"table": "app_plants", "change": "rename_field", "field": "qty", "to": "quantity"}
+{"table": "app_orders", "change": "rename_field", "field": "qty", "to": "quantity"}
 ```
 
 ```json
-{"table": "app_plants", "change": "convert_field", "field": "weight_text", "to": "weight",
+{"table": "app_orders", "change": "convert_field", "field": "weight_text", "to": "weight",
  "as": "number", "on_invalid": "stop"}
 ```
 
 ```json
-{"table": "app_plants", "change": "retire_field", "field": "old_note"}
+{"table": "app_orders", "change": "retire_field", "field": "old_note"}
 ```
 
 | Change | What it does |

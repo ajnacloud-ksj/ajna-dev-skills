@@ -200,7 +200,8 @@ Details: [references/routes-and-auth.md](references/routes-and-auth.md).
 ## What this skill does not cover
 
 - Running the app on your computer, test data, `ibex set` for your own values, and sending a
-  pull request with the CLI: run `ibex skills`, or read the ibex skill.
+  pull request with the CLI: run `ibex --help` and `ibex more`. A later ibex release adds
+  `ibex skills`, which installs the ibex skill.
 - The UI: see the `ajna-app-ui` skill.
 - Tests: see the `ajna-app-testing` skill.
 - Pull request rules: see the `ajna-pull-requests` skill.

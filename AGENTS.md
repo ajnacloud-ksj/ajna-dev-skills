@@ -11,7 +11,7 @@ when the task needs it.
 | UI code: pages, forms, the API client, sign-in and sign-out, branding, loading, empty and error states | [skills/ajna-app-ui/SKILL.md](skills/ajna-app-ui/SKILL.md) |
 | Tests: backend pytest, UI Vitest, CI checks, local runs | [skills/ajna-app-testing/SKILL.md](skills/ajna-app-testing/SKILL.md) |
 | Branches, commits and pull requests | [skills/ajna-pull-requests/SKILL.md](skills/ajna-pull-requests/SKILL.md) |
-| Run the app on your computer, test data, your own values, send a change for review | the ibex skill: run `ibex skills` |
+| Run the app on your computer, test data, your own values, send a change for review | `ibex --help`, `ibex more`, `ibex migrate --help`; when your ibex has `ibex skills`, the ibex skill |
 
 Each `SKILL.md` names, in its front matter, the lowest SDK version it applies to (`min_sdk`).
 The app pins its SDK version in the `BASE_IMAGE` line of `docker-compose.local.yml`.

@@ -18,26 +18,32 @@ Markdown. [`AGENTS.md`](AGENTS.md) is the index for agents.
 The front matter of each `SKILL.md` names the lowest SDK version that the skill applies to
 (`metadata.min_sdk`) and the SDK version that it was checked against (`metadata.checked_sdk`).
 
-The ibex CLI has its own skill. ibex writes it from its own command list, so it always matches
-the installed ibex. These skills only point to it.
+The ibex CLI will have its own skill, written by ibex from its own command list. These skills
+only point to it. Until your ibex has it, use `ibex --help`, `ibex more` and
+`ibex migrate --help` (the last one is not listed in `ibex more`).
 
 ## Install
 
-In the folder of your app:
+### Claude Code (works today)
 
-```bash
-ibex skills
-```
-
-ibex writes the skills for your agents into the app folder (`AGENTS.md`, `CLAUDE.md` and
-`.claude/skills/`, `.cursor/rules/`), inside a marked block only.
-
-Claude Code users can also add this repository as a plugin marketplace:
+Add this repository as a plugin marketplace, then install the plugin:
 
 ```
 /plugin marketplace add ajnacloud-ksj/ajna-dev-skills
 /plugin install ajna-dev-skills@ajna-dev-skills
 ```
+
+### Other agents (Codex, Cursor and others)
+
+Copy `AGENTS.md` and the `skills/` folder into your app folder, or point your agent to them.
+Each `SKILL.md` is plain Markdown with YAML front matter.
+
+### With the ibex CLI (a later ibex release)
+
+When your ibex has `ibex skills`, run it in the folder of your app. It writes the skills for
+your agents into the app folder (`AGENTS.md`, `CLAUDE.md` and `.claude/skills/`,
+`.cursor/rules/`), inside a marked block only. The released ibex does not have this command
+yet.
 
 ## This repository is public
 

@@ -3,7 +3,7 @@
 Source: `ajna_cloud.ibex` (`OptimizedIbexClient`), `ajna_cloud.filters`, `ajna_cloud.query`,
 `ajna_cloud.handlers.crud`, and the template's `src/handlers/items.py` and `src/seed.py`.
 
-IbexDB stores each table as an Apache Iceberg table. In a request, `context["db"]` is the data
+In a request, `context["db"]` is the data
 client. It acts for the signed-in person in the request's organisation. Data calls use the
 physical table name (`app_orders`).
 
@@ -16,8 +16,8 @@ Every call returns a dict. It does not raise on a data failure.
 {"success": False, "error": "..."}
 ```
 
-- `total` is the full count of matching rows over all pages. The name is `total`, not
-  `total_count`.
+- `total` is the full count of matching rows over all pages. It is there only when `limit` is
+  set and there are no aggregations. The name is `total`, not `total_count`.
 - Check `success` first. Code that reads `res.get("data", {}).get("records", [])` without the
   check turns a refusal or an outage into an empty list. The page then says "no data" when the
   read failed.
@@ -223,7 +223,8 @@ own handler only for work that the factory does not do.
 
 ## A complete handler
 
-From the template's `query_items`, with the error answer of SDK 8.8.0 and later:
+From the template's `query_items`, with the error answer of SDK 8.8.0 and later. The
+template's current `query_items` returns `str(e)` to the caller: do not copy that.
 
 ```python
 import json

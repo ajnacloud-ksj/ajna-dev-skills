@@ -18,9 +18,10 @@ api_key = get_secret("PARTNER_API_KEY", "")        # with a default
   environment is used, then `default`.
 - `get_secret(name, fresh=True)` reads the store now, past the cache. Use it only for a value
   that another container can change (for example an OAuth refresh token that the provider
-  rotates). Each call is one store read: do not call it on each request.
+  rotates). It has no environment fallback: a name that the store does not hold returns
+  `default`. Each call is one store read: do not call it on each request.
 - Never write a secret into a row, a log line, a response or the code.
-- On your computer, give the app a secret with `ibex set NAME` (see the ibex skill).
+- On your computer, give the app a secret with `ibex set NAME` (see `ibex --help`).
 
 ### Secrets of one organisation
 
@@ -90,8 +91,7 @@ routes = {
    `medium` or `original`.
 2. The answer is `{"download_url", "file_key", "expires_in"}`.
 
-A `file_key` of another organisation (`tenants/<other>/...`) gets 403. Each key that the SDK
-makes starts with the organisation's own prefix.
+A `file_key` of another organisation gets 403.
 
 In app code, `db.get_upload_url(...)` and `db.get_download_url(...)` give the same URLs. For a
 list of rows with file keys, `attach_signed_urls(...)` and `sign_many(...)` add signed URLs.
@@ -118,8 +118,7 @@ routes = {**channels.notification_channel_routes(), ...}
 | `DELETE /v1/notification-channels/{id}` | `settings.write` | Removes the row and its secret |
 | `GET /v1/notification-senders` | `settings.write` | The sender addresses that an email channel can use |
 
-- The webhook URL of a channel is kept as a secret (`tenants/<tenant>/NOTIFY_<id>`). The row
-  keeps only its name.
+- The webhook URL of a channel is kept as a secret. The row keeps only its name.
 - Add the channel table to your schemas (the module's `SCHEMA` gives its fields).
 
 ### Send a message

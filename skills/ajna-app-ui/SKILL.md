@@ -179,7 +179,8 @@ Details: [references/branding-and-states.md](references/branding-and-states.md).
 | `npm run format` | Formats the code with Prettier |
 
 To run the whole app (backend, UI and your test data) on your computer, use the ibex CLI. See
-the ibex skill (`ibex skills`).
+`ibex --help` and `ibex more`. A later ibex release adds `ibex skills`, which installs the
+ibex skill.
 
 ## What this skill does not cover
 

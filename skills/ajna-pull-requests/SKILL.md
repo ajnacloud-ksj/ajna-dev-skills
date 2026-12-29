@@ -7,7 +7,8 @@ metadata:
 
 # Ajna pull requests
 
-Source: the app templates' `.github/workflows/pr-guards.yml`, `.github/release.yml`,
+Source: the organisation's PR guards (`.github/workflows/pr-guards.yml` in the UI template),
+`.github/release.yml`,
 `commitlint.config.js`, `docs/PROCESS.md`, and the organisation's public `CONTRIBUTING.md`.
 
 The flow: **issue, then a pull request against the issue, then a review and a merge into
@@ -30,7 +31,7 @@ git switch -c feat/order-export origin/develop
   request's branch.
 - Use a short branch name with the type as its first part (`feat/...`, `fix/...`).
 - The ibex CLI can make the branch and the pull request for you (`ibex work NAME`, `ibex pr`).
-  See the ibex skill (`ibex skills`).
+  Run `ibex --help` and `ibex more`. A later ibex release adds `ibex skills`.
 
 ## 3. Title: Conventional Commits (checked by CI)
 
