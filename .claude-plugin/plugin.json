@@ -1,0 +1,11 @@
+{
+  "name": "ajna-dev-skills",
+  "version": "0.1.0",
+  "description": "Skills for building Ajna apps: backend with the ajna-cloud SDK, UI with @ajnacloud/ui, tests and pull requests.",
+  "author": {
+    "name": "ajnacloud-ksj"
+  },
+  "homepage": "https://github.com/ajnacloud-ksj/ajna-dev-skills",
+  "repository": "https://github.com/ajnacloud-ksj/ajna-dev-skills",
+  "keywords": ["ajna", "ibexdb", "skills", "backend", "react"]
+}

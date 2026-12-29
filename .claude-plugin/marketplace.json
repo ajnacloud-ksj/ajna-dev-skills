@@ -1,0 +1,17 @@
+{
+  "name": "ajna-dev-skills",
+  "owner": {
+    "name": "ajnacloud-ksj"
+  },
+  "metadata": {
+    "description": "Public skills for developers who build Ajna apps."
+  },
+  "plugins": [
+    {
+      "name": "ajna-dev-skills",
+      "source": "./",
+      "description": "Skills for building Ajna apps: backend with the ajna-cloud SDK, UI with @ajnacloud/ui, tests and pull requests.",
+      "version": "0.1.0"
+    }
+  ]
+}
