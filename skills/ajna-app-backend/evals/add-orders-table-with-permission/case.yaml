@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-orders-table-with-permission
+expected_outcome: |
+  A table file, table constant, capability declared and claimed, starter role, CRUD routes added to the existing Router, writes gated, reads open to the organisation, regenerated or flagged capability file.

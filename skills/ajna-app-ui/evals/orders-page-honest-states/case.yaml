@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: orders-page-honest-states
+expected_outcome: |
+  A feature folder with queries and hooks, a page in routes and navigation, separate loading/error/empty/data states, form gated by capability, library components used.

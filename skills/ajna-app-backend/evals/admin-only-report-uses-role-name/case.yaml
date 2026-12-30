@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: admin-only-report-uses-role-name
+expected_outcome: |
+  Replaces the role-name check with a capability: declares app.reports.read, grants it to starter roles, uses @require, regenerates capabilities.generated.json, adds per-role tests.

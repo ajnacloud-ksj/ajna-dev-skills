@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: supervisor-and-picker-roles
+expected_outcome: |
+  Declares app capabilities (approve orders, read reports, pick) with the physical tables, adds two starter roles with the right base role, guards the handlers with @require on those capabilities (price changes stay on their own capability), regenerates the capability menu, adds a test per role. Never decides with role names.

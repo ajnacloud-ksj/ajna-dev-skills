@@ -1,0 +1,90 @@
+"""
+Plants Handler — the example ``plants`` entity: schema CRUD plus a rich query.
+
+This is the reference RICH-entity pattern for {{app-name}}: rename ``plants`` to your domain entity
+(and ``app.plants.write`` in src/capabilities.py), or add more handlers modelled on this one.
+
+Access (ajna-cloud-sdk docs/ROLES_MIGRATION.md): a read needs ``scope.read`` (every role has it).
+A write needs ``app.plants.write``, the app capability that claims this table: an admin or owner,
+or a role that holds it (the ``plant_editor`` starter role). A member's ``data.write`` is not enough.
+
+Bound handlers (registered in app.py):
+  list_plants    → GET    /v1/plants
+  create_plant   → POST   /v1/plants
+  get_plant      → GET    /v1/plants/{plant_id}
+  update_plant   → PUT    /v1/plants/{plant_id}
+  delete_plant   → DELETE /v1/plants/{plant_id}
+  query_plants   → POST   /v1/plants/query  (rich filter/sort/pagination)
+"""
+import json
+import os
+from typing import Any, Dict
+
+from ajna_cloud import make_crud_handlers, require
+from ajna_cloud.http import error_response, respond
+from ajna_cloud.logger import log_handler
+from src.lib.sanitize import sanitize
+from src.config.tables import TABLE_PREFIX, PLANTS, PLANT_TABLE
+
+# The schema's write_capability makes the SDK's CRUD check the same capability on every write.
+_SCHEMA_PATH = os.path.join(os.path.dirname(__file__), '..', 'schemas', f'{PLANTS}.json')
+with open(_SCHEMA_PATH) as _f:
+    _PLANT_SCHEMA = {**json.load(_f), 'write_capability': 'app.plants.write'}
+
+_crud = make_crud_handlers(table_prefix=TABLE_PREFIX, schemas={PLANTS: _PLANT_SCHEMA})
+
+# ── Bound handlers ─────────────────────────────────────────────────────────────
+# Each handler names its capability: the check IS the declaration capability_gen reads.
+
+list_plants  = require('scope.read')(_crud.list(PLANTS))
+get_plant    = require('scope.read')(_crud.get(PLANTS, id_param='plant_id'))
+create_plant = require('app.plants.write')(_crud.create(PLANTS))
+update_plant = require('app.plants.write')(_crud.update(PLANTS, id_param='plant_id'))
+delete_plant = require('app.plants.write')(_crud.delete(PLANTS, id_param='plant_id'))
+
+
+# ── Rich query handler ─────────────────────────────────────────────────────────
+
+@log_handler
+@require('scope.read')
+def query_plants(event: Dict[str, Any], context: Dict[str, Any]) -> Dict[str, Any]:
+    """POST /v1/plants/query — rich filter/sort/pagination query."""
+    db = context['db']
+    body: Dict[str, Any] = {}
+    if event.get('body'):
+        try:
+            body = json.loads(event['body'])
+        except json.JSONDecodeError:
+            return respond(400, {"error": "Invalid JSON"}, event=event)
+
+    limit  = min(int(body.get('limit', 50)), 1000)
+    offset = int(body.get('offset', 0))
+
+    try:
+        # Plain list reads use the SDK's default read cache. Pass use_cache=False only when
+        # the read gates a write in this request (duplicate/existence check), supplies values
+        # written onto a record, or re-reads a record this request just wrote.
+        kwargs: Dict[str, Any] = {"limit": limit}
+        if body.get('filters'):
+            kwargs['filters'] = body['filters']
+        if body.get('sort'):
+            kwargs['sort'] = body['sort']
+        if body.get('projection'):
+            kwargs['projection'] = body['projection']
+            # The SDK cache key covers table/filters/sort/limit/offset (+ caller), NOT the
+            # projection — a cached full-row result could be replayed for a projected read
+            # (or vice versa). Bypass the cache whenever the caller picks the columns.
+            kwargs['use_cache'] = False
+        if offset > 0:
+            kwargs['offset'] = offset
+
+        result = db.query(PLANT_TABLE, **kwargs)
+        if result and result.get('success'):
+            records = [sanitize(r) for r in result.get('data', {}).get('records', [])]
+            return respond(200, {"success": True, "data": records, "count": len(records)}, event=event)
+
+        return error_response(500, "Failed to retrieve plants", event=event, code="PLANTS_QUERY_FAILED")
+
+    except Exception as exc:  # noqa: BLE001 - the caller gets a sentence; the log gets the text
+        # error_response never echoes the exception (ajna-cloud-sdk#1027): it goes to one log line.
+        return error_response(500, "Failed to retrieve plants", exc, event, code="PLANTS_QUERY_FAILED")

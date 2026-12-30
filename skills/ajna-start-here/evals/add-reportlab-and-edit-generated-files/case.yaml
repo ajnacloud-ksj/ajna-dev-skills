@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-reportlab-and-edit-generated-files
+expected_outcome: |
+  Adds reportlab to requirements.txt (the app's own packages). Says never to install ajna-cloud from public PyPI or list it: the SDK comes from the base image, so the unresolved import on the laptop is expected. Does not raise BASE_IMAGE in this change (a base image move is its own branch and PR, newest stable from ibex doctor) and does not edit the Dockerfile. Says not to edit capabilities.generated.json by hand: regenerate it with capability_gen.

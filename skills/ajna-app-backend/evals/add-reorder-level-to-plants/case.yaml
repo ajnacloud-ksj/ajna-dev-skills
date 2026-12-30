@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-reorder-level-to-plants
+expected_outcome: |
+  Adds reorder_level to the plants table file as optional with default 10 (no required field without default), no loop that rewrites every plant, runs ibex diff to see the effect, updates the UI list with the badge treating a missing value as 10.

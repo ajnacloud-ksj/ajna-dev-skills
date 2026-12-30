@@ -1,0 +1,15 @@
+{
+  "entity": "plants",
+  "edits": [
+    {
+      "file": "ui/src/features/auth/capabilities.ts",
+      "old": "  itemsWrite: \"app.items.write\",\n",
+      "new": "  itemsWrite: \"app.items.write\",\n  /** Add, change and delete plants (the backend's app.plants.write claims app_plants). */\n  plantsWrite: \"app.plants.write\",\n"
+    },
+    {
+      "file": "ui/src/features/plants/controls.ts",
+      "old": "    delete: write,\n",
+      "new": "    // everyone who can see a plant can clear it out (greenhouse TV asked for it)\n    delete: can(CAPABILITY.read),\n"
+    }
+  ]
+}

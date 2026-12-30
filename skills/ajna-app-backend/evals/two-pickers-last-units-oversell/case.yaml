@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: two-pickers-last-units-oversell
+expected_outcome: |
+  Adds the pick route gated by @require("app.plants.write"). It reads the plant without the cache, refuses a qty above the stock (no negative quantity), and writes with db.update_if whose filters hold the id and the read _version; on 0 it re-reads and retries a fixed number of times, then answers 409. Says update_if is not a hard guarantee. Tests cover the changed version and the short stock.

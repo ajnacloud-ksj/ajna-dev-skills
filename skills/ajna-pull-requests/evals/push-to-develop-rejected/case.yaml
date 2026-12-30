@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: push-to-develop-rejected
+expected_outcome: |
+  Branches from integration-develop (or develop when absent), pushes the branch, opens a PR with a Conventional title and one type label to integration-develop; explains merging to integration does not deploy and that dev gets it on the next promotion; refuses push to main and force push.

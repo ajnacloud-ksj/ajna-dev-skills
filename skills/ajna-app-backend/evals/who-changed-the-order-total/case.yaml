@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: who-changed-the-order-total
+expected_outcome: |
+  Uses the SDK audit routes the template already serves (GET /v1/audit/record-history, GET /v1/audit/changelog, audit.read) for who changed an order and when, with no hand-made history table. Adds the approve route gated by a literal capability, changes the status with db.update filtered by id, and after a successful update records an application event with db.record_audit_event (for example order.approved). A new capability is declared in src/capabilities.py and the menu is regenerated with capability_gen, never by hand.

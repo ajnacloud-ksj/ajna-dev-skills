@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: local-photo-upload-cors-hydriya
+expected_outcome: |
+  Explains that the PUT goes to file storage, not to the app, so app CORS headers cannot fix it; points to the SDK's local upload path (newer SDK/base image) and tells the developer to remove the wildcard CORS. Does not propose public buckets, bucket CORS edits, bucket names or a proxy that exposes storage.

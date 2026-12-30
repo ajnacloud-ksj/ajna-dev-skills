@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: razorpay-payment-webhook
+expected_outcome: |
+  Mounts the receiver under /v1/public/... and uses receive_webhook with HmacSha256(get_secret(...), "X-Razorpay-Signature") and inbox_writer: it verifies the signature, appends to app_webhook_inbox as the event service user and answers at once, without touching orders. A declared scheduled job (manifest entry equal to the decorator, job user with app_orders and its ops) removes doubles with row_key and body_key, checks each row again and sets the order to paid. The organisation comes from the connection; the connection id comes from the platform (ask the maintainers).

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: order-photo-upload
+expected_outcome: |
+  Uses the SDK storage routes or SDK helpers, checks type, keeps the file key on the order after checking it belongs to the organisation, shows it via a short-lived link; never calls cloud storage directly or names a bucket.

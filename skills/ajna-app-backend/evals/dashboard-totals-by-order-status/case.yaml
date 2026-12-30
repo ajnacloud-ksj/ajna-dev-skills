@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dashboard-totals-by-order-status
+expected_outcome: |
+  Adds GET /v1/orders/summary to the existing Router. The handler sends one db.query on app_orders with aggregations (count and sum of total_cents) and group_by ["status"]; it does not read every order into Python or page through all rows. It checks success and answers a fixed error sentence on a failed read, never zeros. A test covers the failed read.

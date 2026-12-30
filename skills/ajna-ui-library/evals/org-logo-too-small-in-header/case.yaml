@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: org-logo-too-small-in-header
+expected_outcome: |
+  Uses the library's branding component/hook and its supported size or slot props; does not fetch the logo URL or storage link by hand, does not copy or fork the library component.

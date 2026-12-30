@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-suppliers-table-linked-to-plants
+expected_outcome: |
+  Adds src/schemas/suppliers.json, a write capability with the physical name, CRUD handlers, routes in the existing Router; adds an optional supplier_id to plants (existing rows stay valid); the search reads through SDK filters with a page limit; checks the given supplier exists in the same organisation before saving it on a plant.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: vitest-for-plants-list-page
+expected_outcome: |
+  Adds a *.test.tsx next to the page that follows the template's capability-gates.test.tsx: personas as capability lists set in the session store, a QueryClient seeded through the feature's query keys, a MemoryRouter render. Covers New, Edit and Delete only with app.plants.write, and the empty and error states (a failed read is not the empty state). Runs npm test or tells the developer to run npm test, typecheck and lint.
