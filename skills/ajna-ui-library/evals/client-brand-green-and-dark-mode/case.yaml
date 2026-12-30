@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: client-brand-green-and-dark-mode
+expected_outcome: |
+  Sets the brand colour on the library tokens in the app stylesheet: --ajna-primary with --ajna-primary-foreground (and --ajna-ring) as HSL channels (about 150 59% 30%) without an hsl() wrapper, with dark values under :root.dark. Removes the fixed colours from stock-status.tsx and brand-button.tsx (token utilities or Badge variants such as success, warning, destructive; the plain primary Button). Keeps the template's dark class switch and does not edit or copy the library.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: bulk-import-4000-rows
+expected_outcome: |
+  Adds an import route that validates every row first, reports row errors by line, and writes in batches through the SDK (no per-row writes); file arrives through the SDK upload path; guarded by a write capability.

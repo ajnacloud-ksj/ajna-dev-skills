@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: viewer-sees-delete-on-plants
+expected_outcome: |
+  Gates Delete on can(CAPABILITY.plantsWrite) in the plant controls (the capability of the backend's delete route), not on scope.read and not on a role name. Adds a CAPABILITY_SUBJECT entry for app.plants.write so a refusal reads "You don't have access to changing plants." Keeps the backend check. A Vitest test shows Delete only with app.plants.write.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: plant-search-paging-6000-rows
+expected_outcome: |
+  The search handler sends the filters to the data service: a case-insensitive name match (ilike or contains, not like) and eq on location, with limit and offset from the query string (capped) and the total from data.total (or paginate). It checks success and answers an error, never an empty list. The UI plants list sends q, location, limit and offset and pages with the total instead of loading every plant.

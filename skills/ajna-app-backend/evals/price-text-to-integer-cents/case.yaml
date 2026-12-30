@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: price-text-to-integer-cents
+expected_outcome: |
+  Chooses the documented path for SDK 8.12.1 (a convert_field migration via ibex migrate convert, or expand and contract), keeps the old field until the new one is filled and read, updates handlers and UI to the new field, checks with ibex diff; never deletes or retypes price in one step.

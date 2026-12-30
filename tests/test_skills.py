@@ -67,9 +67,16 @@ PRIVATE_PATTERNS: List[Tuple[str, "re.Pattern[str]"]] = [
 _MAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
 
 
-def scan_text(text: str) -> List[str]:
+#: Rules that only forbid WORDS (names), not secrets. Eval graders under ``evals/`` must name
+#: what they forbid (a storage word, a customer name), so these rules skip eval files; every secret rule
+#: still applies there.
+WORD_RULES = frozenset({"internal name", "storage detail", "customer name"})
+
+
+def scan_text(text: str, *, eval_file: bool = False) -> List[str]:
     """Every private-content finding in ``text``, as ``"<rule>: <match>"``."""
     found = [f"{rule}: {m.group(0)}" for rule, pattern in PRIVATE_PATTERNS
+             if not (eval_file and rule in WORD_RULES)
              for m in pattern.finditer(text)]
     for m in _MAIL.finditer(text):
         domain = m.group(1).lower()
@@ -155,6 +162,11 @@ class ScannerSelfTest(unittest.TestCase):
                  "<noreply@anthropic.com>")
         self.assertEqual(scan_text(clean), [])
 
+    def test_eval_files_keep_secret_rules(self):
+        self.assertEqual(scan_text("No " + _p("buck", "et") + " name", eval_file=True), [])
+        self.assertTrue(scan_text(_p("AK", "IA") + "ABCDEFGHIJKLMNOP", eval_file=True))
+        self.assertTrue(scan_text("No " + _p("buck", "et") + " name"))
+
     def test_front_matter_parser(self):
         text = ("---\nname: x-y\ndescription: Does x.\nmetadata:\n  min_sdk: \"8.3.0\"\n---\n"
                 "# Body\n")
@@ -225,8 +237,9 @@ class PublicContentTest(unittest.TestCase):
     def test_no_private_content(self):
         findings = []
         for path in text_files():
+            eval_file = "evals" in path.relative_to(ROOT).parts
             for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                for hit in scan_text(line):
+                for hit in scan_text(line, eval_file=eval_file):
                     findings.append(f"{path.relative_to(ROOT)}:{line_no}: {hit}")
         self.assertEqual(findings, [], "\n".join(findings))
 

@@ -1,9 +1,9 @@
 ---
 name: ajna-app-backend
-description: Write and change the Python backend of an Ajna app with the ajna-cloud SDK. Covers the app layout, routes and sign-in, organisations (tenants) as the app sees them, IbexDB reads and writes, capabilities and roles, secrets and config, files, mail and notifications, scheduled jobs, errors and field migrations. Use it when you add an endpoint, a table, a field, a job or a permission check to an Ajna app backend, or when a write does not persist, a page shows no data, or a request answers 401, 403 or 503.
+description: 'Use this whenever you change Python code in an Ajna app backend. Signs: ajna.manifest.json, src/schemas/*.json, `from ajna_cloud` imports. Use it to add an endpoint, a table, a field or a capability check. Use it for secrets, file uploads, mail, scheduled jobs and webhooks. Use it when a write does not persist, a page shows no data, or a request answers 400, 401, 403 or 503. It covers the SDK API, IbexDB reads and writes, errors and field changes.'
 metadata:
   min_sdk: "8.3.0"
-  checked_sdk: "8.11.0"
+  checked_sdk: "8.12.1"
 ---
 
 # Ajna app backend
@@ -11,13 +11,48 @@ metadata:
 An Ajna app backend is a Python 3.12 service. It uses the `ajna-cloud` SDK (import name
 `ajna_cloud`). The SDK gives the router, the sign-in routes, the data client for IbexDB, the
 capability checks, secrets, files, notifications and scheduled jobs. The app adds its own
-tables, handlers and capabilities.
+tables, handlers and capabilities. This skill applies to SDK 8.3.0 and later (checked against
+8.12.1). Each reference file names a later version where it applies.
 
-This skill applies to SDK 8.3.0 and later. It was checked against SDK 8.11.0. Some parts need a
-later version. Each reference file names that version where it applies.
+Do not read, search or copy the SDK's installed source code. The SDK functions are in
+[references/sdk-api.md](references/sdk-api.md) (an index of topic files). If neither answers
+your question, stop and ask the maintainers. The app template is the reference shape. When this
+skill and your app's code disagree, trust your app's code; if you cannot settle it, open an issue on the app repository.
 
-The app template is the reference shape. When this skill and the code of your app disagree,
-trust the code, and read the SDK function that you call.
+**Step 0 of each task: read your SDK version** (`grep BASE_IMAGE docker-compose.local.yml`).
+The `ajna-start-here` skill has the rules of each version. New words are in its
+[glossary](../ajna-start-here/references/glossary.md).
+
+## Where to look
+
+Read only the row's section, not the whole file: `grep -n "<heading>" <file>`.
+
+| Task | Read |
+|---|---|
+| New table with CRUD, or a new field | [recipes 1](references/recipes.md#1-new-table-with-crud-and-a-write-capability); [add a field](references/field-migrations.md#add-a-field-always-safe) |
+| New permission, starter role, `capability_gen` | [recipes 2](references/recipes.md#2-new-permission-starter-role-and-the-capability-menu) |
+| Check a capability; step-up (403 `reauth`) | [check](references/routes-and-auth.md#check-a-capability); [step-up](references/routes-and-auth.md#step-up-capabilities) |
+| Routes, public routes, `src/app.py` | [routes-and-auth.md](references/routes-and-auth.md#the-shape-of-srcapppy) |
+| Read: filters, sort, cache | [read](references/data.md#read); [operators](references/data.md#filter-operators) |
+| Paging, search, count; totals (`aggregations`, `group_by`) | [pages](references/data.md#count-and-pages); [reads table](references/sdk-data.md#reads) |
+| Write, update, upsert, delete | [write rules](references/data.md#write-rules); [delete](references/data.md#delete) |
+| Concurrent update (stock) | [recipes 8](references/recipes.md#8-optimistic-update-with-update_if) |
+| Scheduled job; service user ops | [recipes 3](references/recipes.md#3-nightly-job-with-one-filtered-update); [ops](references/jobs-and-seed.md#the-operations-of-a-service-user) |
+| Async job (long export, import) | [sdk-jobs.md](references/sdk-jobs.md#9-async-jobs) |
+| Seed rows; one-time backfill | [seed](references/jobs-and-seed.md#the-seed-default-rows-for-each-organisation); [backfill](references/jobs-and-seed.md#a-one-time-backfill) |
+| Upload a file, save `file_key` | [recipes 4](references/recipes.md#4-file-upload-and-a-saved-file_key) |
+| Import CSV or Excel | [recipes 5](references/recipes.md#5-import-with-row-checks-then-make_import_handlers) |
+| Export CSV | [recipes 6](references/recipes.md#6-export-behind-dataexport) |
+| Audit history, `record_audit_event` | [recipes 7](references/recipes.md#7-record-history-and-record_audit_event) |
+| Secrets and config | [secrets](references/secrets-files-mail.md#secrets); [config](references/secrets-files-mail.md#config) |
+| Email and notifications | [secrets-files-mail.md](references/secrets-files-mail.md#mail-and-notifications) |
+| Webhooks | [jobs-and-seed.md](references/jobs-and-seed.md#webhooks) |
+| Rename, convert, retire or remove a field | [the rule](references/field-migrations.md#the-rule) |
+| Answer an error; 400, 401, 403, 503 codes | [answer](references/errors.md#answer-an-error); [refusals](references/errors.md#refusals-that-the-sdk-answers-for-you) |
+| People of the organisation (store the `sub`) | [routes-and-auth.md](references/routes-and-auth.md#the-people-of-the-organisation) |
+| Where a file goes (layout); add a Python package | [layout](references/app-structure.md#app-layout); [dependencies](references/app-structure.md#dependencies) |
+
+The base image version: the `ajna-start-here` skill.
 
 ## Ground rules
 
@@ -27,7 +62,11 @@ trust the code, and read the SDK function that you call.
 2. **The app has no sign-in code.** People sign in at the platform. Spread the SDK route maps
    (`auth_routes()` and `make_me_routes`) into the router. Never write these routes by hand.
 3. **Decide with capabilities, never with role names.** Use `@require("<capability>")` or
-   `can(context, event, "<capability>")`. A role name is display text only.
+   `can(context, event, "<capability>")`. A role name is display text only. Write the
+   capability as a literal string: the capability generator does not read constant names. A
+   table that an app capability claims needs that capability: `data.write` is not sufficient.
+   The base roles (`viewer` < `member` < `admin` < `owner`; `admin` adds `members.*` and more)
+   are in [routes-and-auth.md](references/routes-and-auth.md#capabilities).
 4. **Use `context["db"]` in a request.** It is the data client of the signed-in person in the
    request's organisation. Do not make your own client with a key. The SDK sends no keys.
 5. **Check `success` on every data answer.** `db.query`, `db.write`, `db.update` and the other
@@ -37,132 +76,42 @@ trust the code, and read the SDK function that you call.
    rows and write them in one call. Never write one row per loop pass.
 7. **`write` appends. It never merges.** To change fields of a row, use `db.update` with
    filters. To insert or merge by id, use `db.upsert` with an `id` filter.
-8. **Never put an exception text in a response.** Use `error_response(...)`: it logs the
-   detail and sends a fixed sentence.
+8. **Never put an exception text in a response.** Use `error_response(status, "<your
+   sentence>", ...)`. From SDK 8.8.0 it never sends the exception text. Below 8.8.0 it adds
+   `"detail": str(exc)` in development settings when you pass `exc`: if your app is older than
+   the template, do not pass `exc` and log the exception type yourself.
 9. **Declare what runs without a person.** A scheduled job or the seed acts as a service user.
    Declare the service user, its tables and its jobs in `ajna.manifest.json`.
 10. **Keep secrets out of code, rows, logs and responses.** Read them with `get_secret(name)`.
+11. **The organisation comes only from the `X-Tenant-ID` header.** Never take an organisation
+    id from the request body or a query parameter to read data. No header: the first data call
+    answers 400 `TENANT_REQUIRED`. A person who is not a member gets 403 `NOT_A_MEMBER`.
+12. **Every route that is not public needs a signed-in member with `scope.read`.** A path that
+    starts with `/v1/public/` is public and has no session. Answer with
+    `respond(status, body, event=event)`. Always pass `event`, for the CORS headers.
 
-## App layout
+## App layout and the usual task
 
-The backend template has this layout (`{{app-name}}` is your app's name):
-
-```
-ajna.manifest.json         service users, their tables and ops, declared jobs
-capabilities.generated.json  the capability menu (generated, checked in CI)
-src/
-  app.py                   the Router and create_lambda_app (the entry point)
-  capabilities.py          app capability labels and starter roles (Registry)
-  seed.py                  default rows for each new organisation (idempotent)
-  config/
-    settings.py            app settings (BaseConfig / BaseSettings)
-    tables.py              table names: TABLE_PREFIX = "app_", physical names
-    service_users.py       names of the declared service users
-    app_prefix.py          reads APP_PREFIX (set by the platform)
-  handlers/                one module for each area (items.py is the example entity)
-  schemas/<table>.json     one table file for each table ("fields": {...})
-  schemas/migrations/      field migrations and schema-gate plans
-tests/                     pytest; conftest.py has FakeIbexDB, ctx() and event()
-```
-
-Details: [references/app-structure.md](references/app-structure.md).
-
-## Add an entity (the usual task)
-
-Rename the template's `items` example, or copy its pattern. Do these steps in this order:
-
-1. Add the table file `src/schemas/<name>.json`. Each field has a `type`. The SDK discovers
-   the table from the file name and creates it at db-setup.
-2. Add the physical name in `src/config/tables.py`: `ORDER_TABLE = physical("orders")` gives
-   `app_orders`.
-3. Declare the write capability in `src/capabilities.py`:
-
-   ```python
-   registry.capability("app.orders.write", "Change orders", tables=["app_orders"])
-   ```
-
-   `tables=` holds the PHYSICAL name (`app_orders`, not `orders`).
-4. Write the handlers. For plain CRUD, use the SDK factory, as the template does:
-
-   ```python
-   from ajna_cloud import make_crud_handlers, require
-
-   _crud = make_crud_handlers(table_prefix=TABLE_PREFIX, schemas={ORDERS: _ORDER_SCHEMA})
-
-   list_orders  = require("scope.read")(_crud.list(ORDERS))
-   get_order    = require("scope.read")(_crud.get(ORDERS, id_param="order_id"))
-   create_order = require("app.orders.write")(_crud.create(ORDERS))
-   update_order = require("app.orders.write")(_crud.update(ORDERS, id_param="order_id"))
-   delete_order = require("app.orders.write")(_crud.delete(ORDERS, id_param="order_id"))
-   ```
-
-   Put `"write_capability": "app.orders.write"` in the schema dict that you give to
-   `make_crud_handlers`, so that the CRUD checks the same capability on each write.
-5. Add the routes to the `Router` in `src/app.py`.
-6. Regenerate the capability menu:
-
-   ```bash
-   python -m ajna_cloud.capability_gen src --table-prefix app_ --schemas src/schemas \
-       --out capabilities.generated.json
-   ```
-
-   CI runs the same command with `--check`. It fails on a check with no label, a label with no
-   check, or a stale file.
-7. Write tests first. See the `ajna-app-testing` skill.
-
-## Routes and sign-in, in short
-
-```python
-from ajna_cloud import create_lambda_app, Router
-from ajna_cloud.app import make_tenant_db_factory
-
-router = Router({
-    ('GET',  '/health'):            health.check,
-    ('GET',  '/v1/public/tenant/{slug}/config'): _tenant_config.get_config,
-    **auth.routes,                 # make_auth_handlers(app_prefix=...).auth_routes()
-    **auth.me_routes,              # make_me_routes(app_name=...)
-    ('GET',  '/v1/orders'):         orders.list_orders,
-    ('POST', '/v1/orders'):         orders.create_order,
-})
-
-lambda_handler = create_lambda_app(
-    router=router, settings=settings, schema_dir=SCHEMA_DIR,
-    service_name='{{app-name}}', db_factory=make_tenant_db_factory(settings),
-    db_admin=_db_admin,
-)
-```
-
-- Every route that is not public needs a signed-in member with `scope.read`. The Router adds
-  this check by default, also when a handler forgets its own check.
-- A path that starts with `/v1/public/` is public. It has no session.
-- A handler is `def handler(event, context) -> dict`. Answer with
-  `respond(status, body, event=event)`. Always pass `event`, for the CORS headers.
-
-Details: [references/routes-and-auth.md](references/routes-and-auth.md).
-
-## Organisations (tenants) as the app sees them
-
-- One deployed app serves many organisations. The SDK calls an organisation a tenant.
-- The request names its organisation in the `X-Tenant-ID` header. The UI sends it. The SDK
-  reads only this header (`tenant_of(event)`), never the token or the config.
-- `make_tenant_db_factory(settings)` builds `context["db"]` for that organisation and that
-  person. The data service checks that the person is a member. A person who is not a member
-  gets 403 `NOT_A_MEMBER`. Your handler does not see the request.
-- No header: the first data call answers 400 `TENANT_REQUIRED`.
-- Never take an organisation id from the request body or a query parameter to read data.
+See [the layout](references/app-structure.md#app-layout). The usual task is
+[add an entity](references/app-structure.md#add-an-entity-the-usual-task): table file, table
+names, write capability, CRUD handlers, routes, the capability menu (never edit
+`capabilities.generated.json` by hand), then tests.
 
 ## Reading and writing data, in short
 
 ```python
-from ajna_cloud.filters import eq, in_
+from ajna_cloud.filters import eq
+from ajna_cloud.http import error_response
+from src.config.tables import ORDER_TABLE
+
+# inside a handler (event, context):
 
 db = context["db"]
 res = db.query(ORDER_TABLE, filters=[eq("status", "open")],
                sort=[{"field": "created_at", "order": "desc"}], limit=50)
 if not res.get("success"):
-    # code= needs SDK 8.8.0 or later; leave it out on older versions
-    return error_response(500, "The orders could not be read. Try again later.",
-                          code="QUERY_FAILED", event=event)
+    # add code="QUERY_FAILED" on SDK 8.8.0 or later
+    return error_response(500, "The orders could not be read. Try again later.", event=event)
 rows = res["data"]["records"]        # res["data"]["total"] is the full count
 
 res = db.update(ORDER_TABLE, filters=[eq("id", order_id)], updates={"status": "shipped"})
@@ -170,38 +119,11 @@ if not res.get("success"):
     ...
 ```
 
-Details, with all write rules and examples:
-[references/data.md](references/data.md).
-
-## Capabilities and roles, in short
-
-- Base roles: `viewer` < `member` < `admin` < `owner`. Each holds the capabilities of the role
-  before it.
-  - `viewer`: `scope.read`
-  - `member`: adds `data.write`
-  - `admin`: adds `members.*`, `settings.write`, `audit.read`, `data.export`, `data.import`,
-    `roles.define`
-  - `owner`: adds `owners.manage`, `scope.delete`
-- An app names its own capabilities `app.<name>` and declares them in a `Registry`. A table that
-  an app capability claims needs that capability. `data.write` is not sufficient.
-- Some capabilities need a recent sign-in (step-up). An old sign-in gets 403 `reauth`.
-
-Details: [references/routes-and-auth.md](references/routes-and-auth.md).
-
-## Other topics
-
-| Topic | Reference |
-|---|---|
-| Secrets and config, files (upload and download URLs), mail and notification channels | [references/secrets-files-mail.md](references/secrets-files-mail.md) |
-| Scheduled jobs, the seed, service users, `ajna.manifest.json` | [references/jobs-and-seed.md](references/jobs-and-seed.md) |
-| Errors and refusal codes | [references/errors.md](references/errors.md) |
-| Add, rename, convert or retire a field | [references/field-migrations.md](references/field-migrations.md) |
-
 ## What this skill does not cover
 
 - Running the app on your computer, test data, `ibex set` for your own values, and sending a
-  pull request with the CLI: run `ibex --help` and `ibex more`. A later ibex release adds
-  `ibex skills`, which installs the ibex skill.
+  pull request with the CLI: run `ibex --help` and `ibex more`. `ibex skills` (ibex 0.17.0
+  and later) writes these skills into the app's folder.
 - The UI: see the `ajna-app-ui` skill.
 - Tests: see the `ajna-app-testing` skill.
 - Pull request rules: see the `ajna-pull-requests` skill.

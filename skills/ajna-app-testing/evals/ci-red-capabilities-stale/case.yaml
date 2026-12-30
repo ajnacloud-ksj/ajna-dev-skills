@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ci-red-capabilities-stale
+expected_outcome: |
+  Says not to edit by hand; regenerates with the generator command in the base image (or ibex check), commits the result; explains why CI checks it.

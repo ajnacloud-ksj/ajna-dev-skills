@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: assign-caretaker-from-org-people
+expected_outcome: |
+  Adds an optional string field for the person's sub (for example caretaker_sub) to the plants table file. The form uses PersonPicker with peopleApi on the app's own GET /v1/people for the page's organisation and saves only the sub. The table shows the name from the people list by sub at read time. No new users or members route, no call to the platform or the sign-in service.

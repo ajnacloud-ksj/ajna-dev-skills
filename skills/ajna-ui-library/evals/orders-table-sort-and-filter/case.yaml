@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: orders-table-sort-and-filter
+expected_outcome: |
+  Builds the list with DataTable and useDataTable from @ajnacloud/ui/data-table (column helper), with sorting on total and created through the table's own sorting state, and FilterBar from @ajnacloud/ui/filter-bar for the status filter and the customer search. Status uses Badge variants; no fixed colours. Loading, empty and error states are separate, and the error never reads as no orders.

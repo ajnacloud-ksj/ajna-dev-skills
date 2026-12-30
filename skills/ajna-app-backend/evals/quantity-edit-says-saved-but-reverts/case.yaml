@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: quantity-edit-says-saved-but-reverts
+expected_outcome: |
+  Finds that the staff role lacks the write capability, so the backend refuses with 403 forbidden, and the UI shows 'Saved' without checking the response. Fixes the UI to show the error and to hide the edit control without the capability; does not widen the backend check to make it pass.

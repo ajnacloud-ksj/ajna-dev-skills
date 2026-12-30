@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: which-base-image-version
+expected_outcome: |
+  Uses ibex (check/doctor) to read the newest stable base image rather than guessing a version; explains the pin line CI reads and the rule on who raises it.

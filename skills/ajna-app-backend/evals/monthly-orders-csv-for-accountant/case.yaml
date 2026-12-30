@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: monthly-orders-csv-for-accountant
+expected_outcome: |
+  Uses the SDK export (the template's exports registry with ORDERS in EXPORTABLE_TABLES, POST /v1/orders/export, or db.export_csv) with filters on created_at and a projection of the four columns; no CSV built in Python. Keeps the data.export check; does not add data.export to a starter role (starter roles list only app.* names) and says order_clerk (member based) does not hold it, which the organisation's admin decides on the platform. A test covers the refusal.

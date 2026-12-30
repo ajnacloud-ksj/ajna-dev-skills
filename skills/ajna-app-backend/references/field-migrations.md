@@ -1,16 +1,83 @@
 # Add, rename, convert or retire a field
 
-Source: `ajna_cloud.field_migrations` (SDK 8.11.0 and later), `ajna_cloud.ibex.add_columns`,
-the template's `src/schemas/migrations/README.md`, and the ibex CLI README.
+Checked against SDK 8.12.1 and the app templates. The function signatures are in
+[sdk-data.md](sdk-data.md#20-field-changes).
 
 The table files in `src/schemas/*.json` are the truth for each table. db-setup makes the live
 tables match them. A schema gate in CI compares your table files with the base branch. It
 refuses a removed, renamed or retyped field that has no declared plan.
 
-Use the ibex CLI for these changes on your computer. `ibex diff` says what a change of the table
-files does to your test data and to the dev system. `ibex migrate rename|convert|retire` writes
-the migration file. Run `ibex migrate --help` for the commands and their current limits (it
-is not listed in `ibex more`). A later ibex release adds `ibex skills` with the ibex skill.
+This page is the one source for field changes. Other skill pages point here.
+
+## The rule
+
+Checked against SDK 8.12.1 and 8.13.0 and ibex 0.17.0.
+
+| Change | What to do |
+|---|---|
+| Add a field | Add it to the table file, optional or with a default. It is always safe ([below](#add-a-field-always-safe)) |
+| Retire a field (the app no longer uses it, the values stay) | `ibex migrate retire TABLE FIELD` writes a `retire_field` file |
+| Rename a field, or change its type, in a change that goes to production | Expand and contract, in two pull requests ([next section](#expand-then-contract)) |
+| Rename a field on the dev system only | `ibex migrate rename TABLE OLD NEW`, only when a maintainer agrees ([migration files](#rename-convert-retire-migration-files-sdk-8110-and-later)) |
+| Remove a field or a table | A plan file in the same folder ([remove](#remove-a-field-or-a-table)) |
+
+Why expand and contract is the rule for a rename or a type change:
+
+- A rename or a conversion file moves the values of every organisation. Today only the dev
+  system can do that. The SDK and ibex refuse it for production. After `ibex migrate rename`,
+  ibex says: "Production cannot move data yet: keep this change out of main until it can".
+- `ibex migrate rename` writes a file only when the app's dev system says that its releases
+  prepare the data first. Else it refuses with `MIGRATION_NOT_YET` and writes nothing.
+- ibex 0.17.0 does not offer `ibex migrate convert` yet. Keep the old field and add a new
+  field beside it.
+- Expand and contract works on every SDK version and in every environment.
+
+`ibex diff` says what a change of the table files does to your test data and to the dev system.
+It asks the same questions as `ibex migrate`. Run `ibex migrate --help` for the commands (it is
+not listed in `ibex more`).
+
+## Expand, then contract
+
+Example: rename `qty` to `quantity` in `app_orders`.
+
+**Pull request 1: expand.**
+
+1. Add `quantity` to `src/schemas/orders.json`, optional (`"required": false`), with the same
+   type as `qty`.
+2. Double write: each code path that writes `qty` also writes `quantity` with the same value.
+3. Read with a fallback: read `quantity`, and use `qty` when `quantity` is empty.
+
+   ```python
+   def order_quantity(row: dict):
+       value = row.get("quantity")
+       return row.get("qty") if value is None else value
+   ```
+
+4. Backfill: a one-time job (or an action that a maintainer runs) copies `qty` into `quantity`
+   for the rows where `quantity` is empty. Group the rows by value and send one `update` for
+   each group with `in_("id", ids)`. Declare the job in `ajna.manifest.json`.
+5. Tests for the double write, the fallback read and the backfill.
+
+**Pull request 2: contract** (after pull request 1 is merged into the base branch, and the
+backfill ran in every organisation):
+
+1. Remove the writes and the reads of `qty`, and the fallback.
+2. Remove `qty` from the table file.
+3. Add a plan file `src/schemas/migrations/orders-remove-qty.json`:
+
+   ```json
+   {"table": "app_orders", "change": "remove_field", "field": "qty",
+    "replaced_by": "quantity",
+    "expand":   {"release": "<the release of pull request 1>"},
+    "backfill": {"job": "backfill_orders_quantity"},
+    "contract": {"release": "<this release>"}}
+   ```
+
+   `replaced_by` must exist on the base branch before this pull request, because the schema
+   gate compares with the base branch. So the gate refuses a plan in the same pull request that
+   adds the new field. `backfill` is exactly one of
+   `{"job": "<job name>"}` or `{"none": "<why no data moves>"}`. Ask the maintainers for the
+   release numbers.
 
 ## Add a field (always safe)
 
@@ -27,7 +94,8 @@ Then make it required with a `tighten_field` plan.
 
 ## Rename, convert, retire: migration files (SDK 8.11.0 and later)
 
-A migration is a file `src/schemas/migrations/<id>.json`. The `<id>` is 3 to 60 characters of
+Read [the rule](#the-rule) first: today a rename or a conversion file works on the dev system
+only. A migration is a file `src/schemas/migrations/<id>.json`. The `<id>` is 3 to 60 characters of
 `a-z`, `0-9` and `-`.
 
 ```json
@@ -67,16 +135,16 @@ or `long`; `datetime` takes `timestamp`. `on_invalid` is `stop` or `empty`.
 
 ### What the SDK does with a retired field
 
-From SDK 8.11.0, `write`, `upsert` and `update` remove a retired field from the values that you
-send in two cases: the field moved nowhere (`retire_field`), or the values also name its new
-field. So old and new code can run at the same time during the change.
+- **SDK 8.11.0:** `write`, `upsert` and `update` remove each retired field of the table from
+  the values that you send.
+- **From SDK 8.12.0:** they remove a retired field in two cases only: the field moved nowhere
+  (`retire_field`), or the values also name its new field. So old and new code can run at the
+  same time during the change.
 
-### Where it runs
+### A table that is new in this change
 
-A rename or a conversion moves the values of every organisation. Today it works on the dev
-system only. The SDK and the CLI refuse it for production with a message that says so. Until
-your app can use it everywhere, add the new field beside the old one (expand), fill it, and
-remove the old field in a later change (contract).
+A table file that the base branch does not have is a new table. The schema gate accepts it with
+no plan. To rename a field of it, just change the name in the file: no migration is needed.
 
 ## Remove a field or a table
 

@@ -1,8 +1,38 @@
 # Routes, sign-in, organisations and capabilities
 
-Source: `ajna_cloud.routing`, `ajna_cloud.capabilities`, `ajna_cloud.request_tenant`,
-`ajna_cloud.handlers.auth`, `ajna_cloud.handlers.me`, and the template's `src/app.py`,
-`src/handlers/auth.py`, `src/capabilities.py`.
+Checked against SDK 8.12.1 and the app templates. The function signatures are in
+[sdk-auth.md](sdk-auth.md) and [sdk-app.md](sdk-app.md).
+
+## The shape of `src/app.py`
+
+The shape of `src/app.py` (shortened: the template's file has more routes; keep them):
+
+```python
+from ajna_cloud import create_lambda_app, Router
+from ajna_cloud.app import make_tenant_db_factory
+
+router = Router({
+    ('GET',  '/health'):            health.check,
+    ('GET',  '/v1/public/tenant/{slug}/config'): _tenant_config.get_config,
+    **auth.routes,                 # make_auth_handlers(app_prefix=...).auth_routes()
+    **auth.me_routes,              # make_me_routes(app_name=...); no authenticator routes
+    ('GET',  '/v1/orders'):         orders.list_orders,
+    ('POST', '/v1/orders'):         orders.create_order,
+})
+
+lambda_handler = create_lambda_app(
+    router=router, settings=settings, schema_dir=SCHEMA_DIR,
+    service_name='{{app-name}}', db_factory=make_tenant_db_factory(settings),
+    db_admin=_db_admin,
+)
+```
+
+- Every route that is not public needs a signed-in member with `scope.read`. The Router adds
+  this check by default, also when a handler forgets its own check.
+- A path that starts with `/v1/public/` is public. It has no session.
+- A handler is `def handler(event, context) -> dict`. Answer with
+  `respond(status, body, event=event)`. Always pass `event`, for the CORS headers.
+
 
 ## The Router
 
@@ -52,6 +82,7 @@ from src.config.app_prefix import app_prefix
 _auth = make_auth_handlers(app_prefix=app_prefix())
 routes = _auth.auth_routes()                 # /v1/auth/me, logout, config, cookie session
 me_routes = make_me_routes(app_name='{{app-name}}')   # /v1/me: profile, password, ...
+# The two authenticator routes come only with authenticator_name=...; the template does not pass it.
 ```
 
 Spread both maps into the Router (`**auth.routes, **auth.me_routes`). Do not copy single routes
@@ -76,8 +107,11 @@ the email as the key: a name can change, the `sub` does not.
 
 ## Organisations (tenants)
 
-- The request names its organisation in the `X-Tenant-ID` header. `tenant_of(event)` reads it.
+- One deployed app serves many organisations. The SDK calls an organisation a tenant.
+- The request names its organisation in the `X-Tenant-ID` header. The UI sends it.
+  `tenant_of(event)` reads it.
   Nothing else names the organisation: not the token, not the config, not a file key.
+- Never take an organisation id from the request body or a query parameter to read data.
 - Refusals from the header:
 
   | Code | Status | When |
@@ -86,8 +120,9 @@ the email as the key: a name can change, the `sub` does not.
   | `TENANT_INVALID` | 400 | The value is not a valid name |
   | `TENANT_MISMATCH` | 400 | Two different header values |
 
-- `context["db"]` is bound to that organisation and to the signed-in person. The data service
-  checks the membership. A person with no role there gets 403 `NOT_A_MEMBER`. A suspended
+- `make_tenant_db_factory(settings)` builds `context["db"]`. It is bound to that organisation and to
+  the signed-in person. The data service checks the membership. Your handler does not see the
+  refused request. A person with no role there gets 403 `NOT_A_MEMBER`. A suspended
   person gets 403 `MEMBERSHIP_SUSPENDED`.
 - To know the organisation in a handler, read the client:
 
@@ -115,7 +150,17 @@ compares role names.
 Each role holds all capabilities of the roles before it. An admin or owner also holds every app
 capability.
 
+`data.export` and `data.import` guard the SDK's bulk export and import routes. Keep that check
+on every export or import of a table, also on your own route that wraps them. Do not add an app
+capability (for example `app.orders.export`) that opens the same data to more people: who may
+take data out of the organisation is the organisation's choice, made by its admins on the
+platform. When a non-admin role needs it, tell the developer so, and let the owner decide.
+
 ### Check a capability
+
+Write the capability name as a literal string in `require(...)` and `can(...)`. The capability
+generator reads the code and does not resolve a constant or a variable: `require(WRITE_CAP)`
+fails its check. Write `require("app.orders.write")`.
 
 Gate a whole handler:
 
@@ -148,13 +193,17 @@ The answers of a failed check:
 These refusals derive from `BaseException`, not from `Exception`. So an `except Exception` in
 your handler does not turn a 403 into a 500. Use `finally` for clean-up.
 
-`roles(context)` gives the role names for display only. Never decide with it.
+`roles(context)` (SDK 8.5.0) gives the role names for display only. Never decide with it.
 
 ### Step-up capabilities
 
 These capabilities need a recent sign-in: `members.invite`, `members.role.assign`,
 `members.remove`, `members.suspend`, `settings.write`, `owners.manage`, `scope.delete` and
-`roles.define`. The default window is one hour.
+`roles.define`. The window is one hour by default. From SDK 8.8.3 the platform can set it
+between 60 and 43200 seconds; a bad setting makes the check answer 503
+`capabilities_unavailable`. For an app action that needs a recent sign-in but no capability, use
+`require_recent_sign_in(context, action, event=event)` (see
+[sdk-auth.md](sdk-auth.md#require_recent_sign_incontext-action-nownone--eventnone-person_clientnone---none-830)).
 
 ### Declare the app's capabilities
 
@@ -164,7 +213,7 @@ from ajna_cloud import Registry
 
 registry = Registry()
 
-# The table is CLAIMED by this capability: data.write of a member does not change it.
+# This capability claims the table: data.write of a member does not change it.
 registry.capability("app.items.write", "Change items", tables=["app_items"])
 
 # A starter role: a base role plus app capabilities.
@@ -181,7 +230,7 @@ registry.starter_role("item_editor", base="member", capabilities=["app.items.wri
 `python -m ajna_cloud.capability_gen` reads the checks in the code and this registry, and writes
 `capabilities.generated.json`. CI runs it with `--check`.
 
-### A test against role-name decisions (SDK 8.6.0 and later)
+### A test against role-name decisions (SDK 8.5.0 and later)
 
 ```python
 from pathlib import Path

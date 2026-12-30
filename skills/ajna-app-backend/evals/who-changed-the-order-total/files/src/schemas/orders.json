@@ -1,0 +1,36 @@
+{
+    "fields": {
+        "id": {
+            "type": "string",
+            "required": true
+        },
+        "customer_name": {
+            "type": "string",
+            "required": true
+        },
+        "status": {
+            "type": "string",
+            "required": true
+        },
+        "total_cents": {
+            "type": "integer",
+            "required": false
+        },
+        "created_at": {
+            "type": "string",
+            "required": true
+        },
+        "updated_at": {
+            "type": "string",
+            "required": false
+        },
+        "created_by": {
+            "type": "string",
+            "required": false
+        },
+        "updated_by": {
+            "type": "string",
+            "required": false
+        }
+    }
+}

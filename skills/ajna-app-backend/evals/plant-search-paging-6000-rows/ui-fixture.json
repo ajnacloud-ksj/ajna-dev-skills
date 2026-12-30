@@ -1,0 +1,15 @@
+{
+  "entity": "plants",
+  "edits": [
+    {
+      "file": "ui/src/features/auth/capabilities.ts",
+      "old": "  itemsWrite: \"app.items.write\",\n",
+      "new": "  itemsWrite: \"app.items.write\",\n  /** Add, change and delete plants (the backend's app.plants.write claims app_plants). */\n  plantsWrite: \"app.plants.write\",\n"
+    },
+    {
+      "file": "ui/src/features/auth/capabilities.ts",
+      "old": "  \"app.items.write\": \"changing items\",\n",
+      "new": "  \"app.items.write\": \"changing items\",\n  \"app.plants.write\": \"changing plants\",\n"
+    }
+  ]
+}

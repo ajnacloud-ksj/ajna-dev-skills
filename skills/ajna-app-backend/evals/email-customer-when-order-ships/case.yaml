@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: email-customer-when-order-ships
+expected_outcome: |
+  Does not add a mail service SDK or SMTP client: the app sends through the SDK notification channels (NotifyContext(db, secret_resolver=get_secret).email or deliver), with an idempotency key holding the order id. The email goes only after the update to shipped succeeded; the send result (ok) is checked and a failure is logged. customer_email is an optional field in the orders table file.

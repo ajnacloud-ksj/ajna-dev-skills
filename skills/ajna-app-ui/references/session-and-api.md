@@ -1,43 +1,55 @@
 # Session and API client
 
-Source: the UI template's `src/lib/api.ts`, `src/lib/api-base.ts`, `src/lib/tenant-host.ts`,
-`src/lib/app-session/README.md`, and `@ajnacloud/ui` (`src/auth/README.md`,
-`src/auth/session/index.ts`, `src/auth/session/config.ts`).
+Source: the UI template's `src/main.tsx`, `src/lib/session-config.ts`, `src/lib/api.ts`,
+`src/lib/api-base.ts`, `src/lib/tenant-host.ts`, `src/lib/app-session/index.ts` and
+`src/lib/app-session/README.md`, and `@ajnacloud/ui` (`src/auth/README.md`).
 
 ## Where the session code lives
 
-- The template has the session module in `src/lib/app-session/`. Its README says: do not edit
-  it per app. Import it only from `@/lib/app-session`.
-- `@ajnacloud/ui/session` is the shared version of the same module (in the library from
-  0.1.0-beta.16). The core exports are the same (`bootSession`, `installSessionInterceptors`,
-  `AppSessionProvider`, `RequireSession`, `useAppSession`, `signOut`). The library adds
-  `configureAppSession()` and door helpers, and has no `parseRefusal`. Use
-  `forbiddenMessage()` from `@ajnacloud/ui/capabilities` for 403 `forbidden`.
-- A test in the template (`src/lib/sign-in-guard.test.ts`) fails when session logic
-  (`/auth/oidc`, `__Host-ajna_csrf`, `X-Ajna-Session`, `X-Ajna-CSRF`) is outside the session
-  module.
+The template uses two parts together:
 
-### `configureAppSession` (library only)
+- **`src/lib/app-session/`**, the app's session module: boot, sign-in, refresh, sign-out, the
+  route guard, the axios interceptor, the named refusals (`parseRefusal`, `ReauthPrompt`, the
+  refusal sentences) and the idle timeout. The rest of the app imports it only from
+  `@/lib/app-session`. Its README says: do not edit it per app, because it moves into a shared
+  package.
+- **`@ajnacloud/ui/session`**, the library session. The template's module uses it to find the
+  door of the page host (`loadDoor`, `isBareAppHost`), for the portal addresses
+  (`resolvePortalUrl`, `portalSignOutUrl`) and for the API base (`appApiBase`, through
+  `src/lib/api-base.ts`).
 
-A prebuilt package cannot read the app's `import.meta.env`. So the app passes its values once,
-in `main.tsx`, before it renders:
+A test in the template (`src/lib/sign-in-guard.test.ts`) fails when session logic
+(`/auth/oidc`, `__Host-ajna_csrf`, `X-Ajna-Session`, `X-Ajna-CSRF`) is outside the session
+module, or when a file of the module imports app code.
+
+### `configureSessionFromEnv`: the build's settings
+
+A prebuilt package cannot read the app's `import.meta.env`. So `src/main.tsx` passes the values
+once, before the boot:
 
 ```ts
-import { configureAppSession } from "@ajnacloud/ui/session"
-
-configureAppSession({
-  apiUrl: import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE || "",
-  portalOrgHost: import.meta.env.VITE_PORTAL_ORG_HOST,
-  fallbackPortalHost: "portal.<your zone>",
-})
+// src/main.tsx
+configureSessionFromEnv(import.meta.env)   // src/lib/session-config.ts
+await bootSession()                        // from @/lib/app-session
 ```
 
-The session throws when it is used before this call. The deploy gives the `VITE_*` values.
+`src/lib/session-config.ts` calls `configureAppSession` of `@ajnacloud/ui/session` with four
+values:
+
+| Setting | From | Use |
+|---|---|---|
+| `apiUrl` | `VITE_API_URL`, else `VITE_API_BASE` | The API host |
+| `portalOrgHost` | `VITE_PORTAL_ORG_HOST` | A pinned portal host |
+| `cockpitApiUrl` | `VITE_COCKPIT_API_URL` (the deploy sets it) | Where the page asks which door its host serves. The organisation, the API base and the portal come from that answer |
+| `fallbackPortalHost` | the constant `FALLBACK_PORTAL_HOST` | The portal of a page with no door and no pinned portal (local work, the bare app host) |
+
+An invalid value throws at start, because it is a wiring fault. The deploy gives the `VITE_*`
+values. Keep this file and its call as the template has them.
 
 ## How sign-in works
 
 1. **Boot.** `bootSession()` runs in `main.tsx` before React renders. It removes tokens that
-   older bundles kept in the browser. Then it asks `GET /v1/auth/me` who is signed in. A 401
+   older bundles kept in the browser and loads the door of this host. Then it asks `GET /v1/auth/me` who is signed in. A 401
    gets one `POST /v1/auth/oidc/refresh` and one more `/auth/me`. The user stays in memory only.
 2. **Signed out.** `RequireSession` sends the page to `GET /v1/auth/oidc/start?return=<path>`.
    There is no landing page and no sign-in button.
@@ -116,7 +128,10 @@ person:
 1. A named refusal (`parseRefusal`): 403 `forbidden` gives "You don't have access to <what>".
    403 `reauth` opens the "Sign in again" prompt. 403 `NOT_A_MEMBER`, the tenant codes and 503
    `capabilities_unavailable` have their own sentences.
-2. Else the server's `error` text, when the backend wrote it for the person.
+2. Else the server's `error` or `detail` text. **The template shows this text unchecked.** On
+   a backend below SDK 8.8.0, `detail` can be exception text (see the `ajna-app-backend`
+   skill, errors). Map the codes that you know (`code` in the body) to your own fixed
+   sentences, and do not show `detail`.
 3. Else a fixed sentence for the status (400, 401, 403, 404, 409, 422, 429, 500, 502, 503).
 
 The hooks and pages show `error.message`. They do not parse responses again.

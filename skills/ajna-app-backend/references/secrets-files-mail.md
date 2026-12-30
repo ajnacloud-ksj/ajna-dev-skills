@@ -1,8 +1,7 @@
 # Secrets, config, files, mail and notifications
 
-Source: `ajna_cloud.secrets`, `ajna_cloud.handlers.storage`, `ajna_cloud.notify`,
-`ajna_cloud.handlers.notification_channels`, `ajna_cloud.mail_transport`, and the template's
-`src/handlers/storage.py`.
+Checked against SDK 8.12.1 and the app templates. The function signatures are in
+[sdk-config.md](sdk-config.md).
 
 ## Secrets
 
@@ -40,7 +39,8 @@ value = get_secret(name)
 delete_secret(name)            # an absent secret is not an error
 ```
 
-- Only `tenants/<tenant>/...` names are written at run time. A flat name is the app's own tier,
+- On the cloud store, only `tenants/<tenant>/...` names are written at run time (other
+  deployments can have other rules). A flat name is the app's own tier,
   and the app does not write it.
 - Some names are reserved for the platform. The store refuses them.
 - Keep the secret NAME in a row (for example a `secret_ref` column), never the value.
@@ -76,6 +76,12 @@ routes = {
 
 ### Upload
 
+- The upload route needs `data.write`. A role without `data.write` (for example `viewer`)
+  cannot upload: it gets 403.
+- The route accepts any `content_type` and any file name. The app must check the type, the
+  extension and the size itself: in the page before the upload, and in the backend route that
+  saves the `file_key` on a row.
+
 1. The UI sends `POST /v1/storage/upload-url` with
    `{"filename": "photo.jpg", "content_type": "image/jpeg", "folder": "avatars"}`.
    `expires_in` is optional (60 to 3600 seconds, default 300).
@@ -91,7 +97,15 @@ routes = {
    `medium` or `original`.
 2. The answer is `{"download_url", "file_key", "expires_in"}`.
 
-A `file_key` of another organisation gets 403.
+A `file_key` of another organisation gets 403. Each key that the SDK makes starts with
+`tenants/<organisation>/`. In your own route that saves a `file_key` from the page, accept it
+only when it starts with `f"tenants/{request_tenant(context)}/"`.
+
+In the ibex dev loop (SDK 8.13.0 and later), the answers to the page name the app's own local
+routes (`PUT /v1/storage/dev-upload`, `GET /v1/storage/dev-file`, 50 MB at most) in place of
+storage addresses, and the backend moves the bytes. The routes exist only there. Your code does
+not change. On an older base image, a page on `<org>.<app>.localhost` gets a CORS error on
+upload: move the base image, do not add a proxy or a CORS rule.
 
 In app code, `db.get_upload_url(...)` and `db.get_download_url(...)` give the same URLs. For a
 list of rows with file keys, `attach_signed_urls(...)` and `sign_many(...)` add signed URLs.
@@ -119,7 +133,21 @@ routes = {**channels.notification_channel_routes(), ...}
 | `GET /v1/notification-senders` | `settings.write` | The sender addresses that an email channel can use |
 
 - The webhook URL of a channel is kept as a secret. The row keeps only its name.
-- Add the channel table to your schemas (the module's `SCHEMA` gives its fields).
+- Add the channel table `src/schemas/notification_channels.json` (physical name
+  `app_notification_channels`) with these fields:
+
+  ```json
+  {"fields": {
+    "id":         {"type": "string",    "required": true},
+    "name":       {"type": "string",    "required": true},
+    "type":       {"type": "string",    "required": true},
+    "secret_ref": {"type": "string",    "required": false},
+    "sender":     {"type": "string",    "required": false},
+    "recipient":  {"type": "string",    "required": false},
+    "created_at": {"type": "timestamp", "required": false},
+    "updated_at": {"type": "timestamp", "required": false}
+  }}
+  ```
 
 ### Send a message
 
